@@ -36,32 +36,32 @@
 - [ ] Write vitest tests for assistant router
 
 ## Phase 5: Product Customization UI
-- [ ] Create design editor component with canvas
-- [ ] Implement color picker for shirt and design
-- [ ] Add text input with font selection
-- [ ] Implement image upload capability
-- [ ] Create real-time preview of design
-- [ ] Add save design functionality
-- [ ] Integrate with cart (save custom designs)
+- [x] Create design editor component with canvas
+- [x] Implement color picker for shirt and design
+- [x] Add text input with font selection
+- [x] Implement image upload capability
+- [x] Create real-time preview of design
+- [x] Add save design functionality
+- [x] Integrate with cart (save custom designs)
 - [ ] Write vitest tests for design components
 
 ## Phase 6: AI Design Generation
-- [ ] Create design generation router (server/routers/designGen.ts)
-- [ ] Integrate image generation helper
-- [ ] Implement prompt engineering for shirt designs
-- [ ] Create UI for design generation requests
-- [ ] Add design preview and customization after generation
+- [x] Create design generation router (server/routers/designGeneration.ts)
+- [x] Integrate image generation helper
+- [x] Implement prompt engineering for shirt designs
+- [x] Create UI for design generation requests
+- [x] Add design preview and customization after generation
 - [ ] Test image generation quality
 - [ ] Write vitest tests for design generation
 
 ## Phase 7: Loyalty & Rewards System
-- [ ] Implement referral program router
-- [ ] Create referral dashboard page
-- [ ] Implement spinner wheel component
-- [ ] Create spinner wheel router with spin logic
-- [ ] Build loyalty dashboard page
-- [ ] Add loyalty points tracking and redemption
-- [ ] Create loyalty rewards UI
+- [x] Implement referral program router
+- [x] Create referral dashboard page
+- [x] Implement spinner wheel component
+- [x] Create spinner wheel router with spin logic
+- [x] Build loyalty dashboard page
+- [x] Add loyalty points tracking and redemption
+- [x] Create loyalty rewards UI
 - [ ] Write vitest tests for loyalty features
 
 ## Phase 8: Multi-Tier Admin Dashboards

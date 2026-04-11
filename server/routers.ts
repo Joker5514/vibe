@@ -11,6 +11,7 @@ import { supportRouter } from "./routers/support";
 import { designRouter } from "./routers/design";
 import { marketingRouter } from "./routers/marketing";
 import { assistantRouter } from "./routers/assistant";
+import { designGenerationRouter } from "./routers/designGeneration";
 import { z } from "zod";
 import {
   getProducts,
@@ -50,6 +51,7 @@ import {
 export const appRouter = router({
   system: systemRouter,
   assistant: assistantRouter,
+  designGeneration: designGenerationRouter,
   auth: router({
     me: publicProcedure.query((opts) => opts.ctx.user),
     logout: publicProcedure.mutation(({ ctx }) => {

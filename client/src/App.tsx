@@ -6,6 +6,9 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
 import AIAssistant from "./pages/AIAssistant";
+import ProductCustomizer from "./pages/ProductCustomizer";
+import DesignGenerator from "./pages/DesignGenerator";
+import LoyaltyDashboard from "./pages/LoyaltyDashboard";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -13,6 +16,10 @@ function Router() {
     <Switch>
       <Route path={"/"} component={Home} />
       <Route path={"/ai-assistant"} component={AIAssistant} />
+      <Route path={"/design-generator"} component={DesignGenerator} />
+      <Route path={"/customize/:productId"} component={ProductCustomizer} />
+      <Route path={"/customize"} component={ProductCustomizer} />
+      <Route path={"/loyalty"} component={LoyaltyDashboard} />
       <Route path={"/404"} component={NotFound} />
       {/* Final fallback route */}
       <Route component={NotFound} />
