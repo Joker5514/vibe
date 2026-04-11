@@ -8,7 +8,19 @@ import { orders } from "../../drizzle/schema";
 import { eq } from "drizzle-orm";
 
 // Initialize Stripe with secret key
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "");
+// Lazy initialize to avoid errors during testing
+let stripe: Stripe | null = null;
+
+function getStripe(): Stripe {
+  if (!stripe) {
+    const apiKey = process.env.STRIPE_SECRET_KEY;
+    if (!apiKey) {
+      throw new Error("STRIPE_SECRET_KEY environment variable is not set");
+    }
+    stripe = new Stripe(apiKey);
+  }
+  return stripe;
+}
 
 export const paymentRouter = router({
   /**
@@ -48,7 +60,7 @@ export const paymentRouter = router({
         }
 
         // Create payment intent with Stripe
-        const paymentIntent = await stripe.paymentIntents.create({
+        const paymentIntent = await getStripe().paymentIntents.create({
           amount: Math.round(input.amount * 100), // Convert to cents
           currency: "usd",
           description: input.description || `Order #${input.orderId}`,
@@ -96,7 +108,7 @@ export const paymentRouter = router({
         }
 
         // Retrieve payment intent from Stripe
-        const paymentIntent = await stripe.paymentIntents.retrieve(
+        const paymentIntent = await getStripe().paymentIntents.retrieve(
           input.paymentIntentId
         );
 
@@ -138,7 +150,7 @@ export const paymentRouter = router({
     .input(z.object({ paymentIntentId: z.string() }))
     .query(async ({ input }) => {
       try {
-        const paymentIntent = await stripe.paymentIntents.retrieve(
+        const paymentIntent = await getStripe().paymentIntents.retrieve(
           input.paymentIntentId
         );
 
@@ -274,7 +286,7 @@ export const paymentRouter = router({
         }
 
         // Create refund with Stripe
-        const refund = await stripe.refunds.create({
+        const refund = await getStripe().refunds.create({
           payment_intent: input.paymentIntentId,
           reason: input.reason || "requested_by_customer",
         });
