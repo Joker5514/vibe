@@ -74,19 +74,16 @@
 - [x] Implement role-based access control (user, management_admin, super_admin)
 - [x] Add admin-only procedures with role checking
 - [ ] Test admin features
-- [ ] Write vitest tests for admin routers
-
-## Phase 9: Customer-Facing Storefront
-- [ ] Build/update Products listing page
-- [ ] Build ProductDetail page with customization
-- [ ] Build Cart page with item management
-- [ ] Build Checkout page with Stripe integration
-- [ ] Add product filtering and search
-- [ ] Implement responsive design
-- [ ] Add loading states and error handling
-- [ ] Write vitest tests for storefront pages
-
-## Phase 10: Sourced Products Marketplace
+- [ ] Write vitest tests for admin route## Phase 9: Customer-Facing Storefront
+- [x] Build/update Products listing page
+- [x] Build ProductDetail page with customization
+- [x] Build Cart page with checkout integration
+- [x] Build Checkout page with payment
+- [x] Add product filtering and search
+- [x] Implement wishlist/favorites
+- [x] Create product reviews section
+- [ ] Test storefront flow
+- [ ] Write vitest tests for storefrontPhase 10: Sourced Products Marketplace
 - [ ] Create marketplace router (server/routers/marketplace.ts)
 - [ ] Implement product import logic (Amazon/Walmart)
 - [ ] Add margin calculation

@@ -1,8 +1,9 @@
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { trpc } from "@/lib/trpc";
-import { useLocation } from "wouter";
-import { Loader2, Trash2 } from "lucide-react";
+import { Link, useLocation } from "wouter";
+import { Loader2, Trash2, ShoppingCart } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -11,6 +12,7 @@ export default function Cart() {
   const { data: cartItems, isLoading, refetch } = trpc.cart.getItems.useQuery();
   const removeItemMutation = trpc.cart.removeItem.useMutation();
   const updateQuantityMutation = trpc.cart.updateQuantity.useMutation();
+  const [promoCode, setPromoCode] = useState("");
 
   const handleRemoveItem = async (cartItemId: number) => {
     try {
@@ -53,12 +55,15 @@ export default function Cart() {
 
   if (!cartItems || cartItems.length === 0) {
     return (
-      <div className="min-h-screen bg-background">
-        <div className="container mx-auto px-4 py-12">
-          <h1 className="text-4xl font-bold mb-8">Shopping Cart</h1>
+      <div className="min-h-screen bg-background py-12">
+        <div className="container mx-auto px-4">
           <div className="text-center py-12">
-            <p className="text-xl text-muted-foreground mb-6">Your cart is empty</p>
-            <Button onClick={() => navigate("/products")}>Continue Shopping</Button>
+            <ShoppingCart className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
+            <h1 className="text-3xl font-bold mb-2">Your Cart is Empty</h1>
+            <p className="text-muted-foreground mb-6">Add some items to get started!</p>
+            <Link href="/products">
+              <Button size="lg">Continue Shopping</Button>
+            </Link>
           </div>
         </div>
       </div>
@@ -137,61 +142,73 @@ export default function Cart() {
               })}
             </div>
 
-            <Button
-              variant="ghost"
-              onClick={() => navigate("/products")}
-              className="mt-6"
-            >
-              ← Continue Shopping
-            </Button>
+            <Link href="/products">
+              <Button variant="ghost" className="mt-6">
+                ← Continue Shopping
+              </Button>
+            </Link>
           </div>
 
           {/* Order Summary */}
-          <div>
-            <Card className="p-6 sticky top-20">
-              <h2 className="text-xl font-bold mb-6">Order Summary</h2>
+          <div className="lg:col-span-1">
+            <Card className="sticky top-4">
+              <CardHeader>
+                <CardTitle>Order Summary</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span>Subtotal</span>
+                    <span>${subtotal.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span>Shipping</span>
+                    <span>{shippingCost === 0 ? "FREE" : `$${shippingCost.toFixed(2)}`}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span>Tax</span>
+                    <span>${taxCost.toFixed(2)}</span>
+                  </div>
+                </div>
 
-              <div className="space-y-3 mb-6">
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Subtotal</span>
-                  <span>${subtotal.toFixed(2)}</span>
+                <div className="border-t pt-4">
+                  <div className="flex justify-between font-bold text-lg mb-4">
+                    <span>Total</span>
+                    <span>${total.toFixed(2)}</span>
+                  </div>
                 </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Shipping</span>
-                  <span>{shippingCost === 0 ? "FREE" : `$${shippingCost.toFixed(2)}`}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Tax</span>
-                  <span>${taxCost.toFixed(2)}</span>
-                </div>
-                <div className="border-t pt-3 flex justify-between font-bold">
-                  <span>Total</span>
-                  <span>${total.toFixed(2)}</span>
-                </div>
-              </div>
 
-              {subtotal > 100 && (
-                <div className="bg-green-50 border border-green-200 rounded p-3 mb-6 text-sm text-green-700">
-                  ✓ Free shipping on orders over $100!
+                {subtotal < 100 && (
+                  <p className="text-xs text-muted-foreground">
+                    Free shipping on orders over $100
+                  </p>
+                )}
+
+                <div className="space-y-2">
+                  <Input
+                    type="text"
+                    placeholder="Promo code"
+                    value={promoCode}
+                    onChange={(e) => setPromoCode(e.target.value)}
+                    className="text-sm"
+                  />
+                  <Button variant="outline" className="w-full" size="sm">
+                    Apply Code
+                  </Button>
                 </div>
-              )}
 
-              <Button
-                size="lg"
-                className="w-full"
-                onClick={() => navigate("/checkout")}
-              >
-                Proceed to Checkout
-              </Button>
+                <Link href="/checkout">
+                  <Button className="w-full" size="lg">
+                    Proceed to Checkout
+                  </Button>
+                </Link>
 
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full mt-3"
-                onClick={() => navigate("/products")}
-              >
-                Continue Shopping
-              </Button>
+                <Link href="/products">
+                  <Button variant="outline" className="w-full">
+                    Continue Shopping
+                  </Button>
+                </Link>
+              </CardContent>
             </Card>
           </div>
         </div>
