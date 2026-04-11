@@ -1,7 +1,25 @@
-import { eq } from "drizzle-orm";
+import { eq, and, desc, asc, like, gte, lte, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
-import { ENV } from './_core/env';
+import {
+  InsertUser,
+  users,
+  customers,
+  products,
+  productVariants,
+  orders,
+  orderItems,
+  carts,
+  cartItems,
+  wishlists,
+  referrals,
+  loyaltyAccounts,
+  supportTickets,
+  auditLogs,
+  bundles,
+  bundleItems,
+  sourcedProducts,
+} from "../drizzle/schema";
+import { ENV } from "./_core/env";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -56,8 +74,8 @@ export async function upsertUser(user: InsertUser): Promise<void> {
       values.role = user.role;
       updateSet.role = user.role;
     } else if (user.openId === ENV.ownerOpenId) {
-      values.role = 'admin';
-      updateSet.role = 'admin';
+      values.role = "super_admin";
+      updateSet.role = "super_admin";
     }
 
     if (!values.lastSignedIn) {
@@ -84,9 +102,495 @@ export async function getUserByOpenId(openId: string) {
     return undefined;
   }
 
-  const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
+  const result = await db
+    .select()
+    .from(users)
+    .where(eq(users.openId, openId))
+    .limit(1);
 
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+// ============================================================================
+// CUSTOMER QUERIES
+// ============================================================================
+
+export async function getOrCreateCustomer(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const existing = await db
+    .select()
+    .from(customers)
+    .where(eq(customers.userId, userId))
+    .limit(1);
+
+  if (existing.length > 0) {
+    return existing[0];
+  }
+
+  // Create new customer
+  await db.insert(customers).values({ userId });
+  const created = await db
+    .select()
+    .from(customers)
+    .where(eq(customers.userId, userId))
+    .limit(1);
+
+  return created[0];
+}
+
+// ============================================================================
+// PRODUCT QUERIES
+// ============================================================================
+
+export async function getProducts(limit = 50, offset = 0) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db
+    .select()
+    .from(products)
+    .where(eq(products.status, "active"))
+    .limit(limit)
+    .offset(offset);
+}
+
+export async function getProductById(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db.select().from(products).where(eq(products.id, id)).limit(1);
+}
+
+export async function getProductVariants(productId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db
+    .select()
+    .from(productVariants)
+    .where(eq(productVariants.productId, productId));
+}
+
+// ============================================================================
+// CART QUERIES
+// ============================================================================
+
+export async function getOrCreateCart(customerId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const existing = await db
+    .select()
+    .from(carts)
+    .where(
+      and(
+        eq(carts.customerId, customerId),
+        eq(carts.status, "active")
+      )
+    )
+    .limit(1);
+
+  if (existing.length > 0) {
+    return existing[0];
+  }
+
+  // Create new cart
+  await db.insert(carts).values({ customerId, status: "active" });
+  const created = await db
+    .select()
+    .from(carts)
+    .where(
+      and(
+        eq(carts.customerId, customerId),
+        eq(carts.status, "active")
+      )
+    )
+    .limit(1);
+
+  return created[0];
+}
+
+export async function getCartItems(cartId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db.select().from(cartItems).where(eq(cartItems.cartId, cartId));
+}
+
+export async function addCartItem(
+  cartId: number,
+  productId: number,
+  quantity: number,
+  priceAtTime: string | number,
+  variantId?: number,
+  customizationData?: any
+) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db.insert(cartItems).values({
+    cartId,
+    productId,
+    variantId,
+    quantity,
+    priceAtTime: String(priceAtTime),
+    customizationData,
+  });
+}
+
+export async function removeCartItem(cartItemId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db.delete(cartItems).where(eq(cartItems.id, cartItemId));
+}
+
+export async function updateCartItemQuantity(cartItemId: number, quantity: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db
+    .update(cartItems)
+    .set({ quantity })
+    .where(eq(cartItems.id, cartItemId));
+}
+
+// ============================================================================
+// ORDER QUERIES
+// ============================================================================
+
+export async function createOrder(
+  customerId: number,
+  orderData: any
+) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+
+  return db.insert(orders).values({
+    customerId,
+    orderNumber,
+    ...orderData,
+  });
+}
+
+export async function getOrdersByCustomer(customerId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db
+    .select()
+    .from(orders)
+    .where(eq(orders.customerId, customerId))
+    .orderBy(desc(orders.createdAt));
+}
+
+export async function getOrderById(orderId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
+}
+
+export async function getOrderItems(orderId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db.select().from(orderItems).where(eq(orderItems.orderId, orderId));
+}
+
+export async function createOrderItems(items: any[]) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db.insert(orderItems).values(items);
+}
+
+// ============================================================================
+// WISHLIST QUERIES
+// ============================================================================
+
+export async function addToWishlist(customerId: number, productId: number, variantId?: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db.insert(wishlists).values({
+    customerId,
+    productId,
+    variantId,
+  });
+}
+
+export async function removeFromWishlist(customerId: number, productId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db
+    .delete(wishlists)
+    .where(
+      and(
+        eq(wishlists.customerId, customerId),
+        eq(wishlists.productId, productId)
+      )
+    );
+}
+
+export async function getWishlist(customerId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db.select().from(wishlists).where(eq(wishlists.customerId, customerId));
+}
+
+// ============================================================================
+// REFERRAL QUERIES
+// ============================================================================
+
+export async function createReferral(referrerId: number, referralCode: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const expiresAt = new Date();
+  expiresAt.setDate(expiresAt.getDate() + 90); // 90 days expiration
+
+  return db.insert(referrals).values({
+    referrerId,
+    referralCode,
+    status: "pending",
+    expiresAt,
+  });
+}
+
+export async function getReferralByCode(code: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db
+    .select()
+    .from(referrals)
+    .where(eq(referrals.referralCode, code))
+    .limit(1);
+}
+
+export async function getReferralsByReferrer(referrerId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db
+    .select()
+    .from(referrals)
+    .where(eq(referrals.referrerId, referrerId))
+    .orderBy(desc(referrals.createdAt));
+}
+
+// ============================================================================
+// LOYALTY QUERIES
+// ============================================================================
+
+export async function getOrCreateLoyaltyAccount(customerId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const existing = await db
+    .select()
+    .from(loyaltyAccounts)
+    .where(eq(loyaltyAccounts.customerId, customerId))
+    .limit(1);
+
+  if (existing.length > 0) {
+    return existing[0];
+  }
+
+  await db.insert(loyaltyAccounts).values({
+    customerId,
+    currentPoints: 0,
+    lifetimePoints: 0,
+    tier: "bronze",
+  });
+
+  const created = await db
+    .select()
+    .from(loyaltyAccounts)
+    .where(eq(loyaltyAccounts.customerId, customerId))
+    .limit(1);
+
+  return created[0];
+}
+
+export async function addLoyaltyPoints(customerId: number, points: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const account = await getOrCreateLoyaltyAccount(customerId);
+  if (!account) throw new Error("Loyalty account not found");
+
+  const newCurrent = (account.currentPoints || 0) + points;
+  const newLifetime = (account.lifetimePoints || 0) + points;
+
+  return db
+    .update(loyaltyAccounts)
+    .set({
+      currentPoints: newCurrent,
+      lifetimePoints: newLifetime,
+    })
+    .where(eq(loyaltyAccounts.customerId, customerId));
+}
+
+// ============================================================================
+// SUPPORT TICKET QUERIES
+// ============================================================================
+
+export async function createSupportTicket(
+  customerId: number,
+  subject: string,
+  description: string,
+  category?: string
+) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const ticketNumber = `TKT-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`;
+
+  return db.insert(supportTickets).values({
+    customerId,
+    ticketNumber,
+    subject,
+    description,
+    category,
+    status: "open",
+    priority: "medium",
+  });
+}
+
+export async function getSupportTicketsByCustomer(customerId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db
+    .select()
+    .from(supportTickets)
+    .where(eq(supportTickets.customerId, customerId))
+    .orderBy(desc(supportTickets.createdAt));
+}
+
+export async function getSupportTicketById(ticketId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db
+    .select()
+    .from(supportTickets)
+    .where(eq(supportTickets.id, ticketId))
+    .limit(1);
+}
+
+// ============================================================================
+// AUDIT LOG QUERIES
+// ============================================================================
+
+export async function logAuditAction(
+  userId: number,
+  action: string,
+  entityType: string,
+  entityId?: number,
+  changes?: any,
+  ipAddress?: string,
+  userAgent?: string
+) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db.insert(auditLogs).values({
+    userId,
+    action,
+    entityType,
+    entityId,
+    changes,
+    ipAddress,
+    userAgent,
+  });
+}
+
+export async function getAuditLogs(limit = 100, offset = 0) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db
+    .select()
+    .from(auditLogs)
+    .orderBy(desc(auditLogs.createdAt))
+    .limit(limit)
+    .offset(offset);
+}
+
+// ============================================================================
+// BUNDLE QUERIES
+// ============================================================================
+
+export async function getBundles(limit = 50, offset = 0) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db
+    .select()
+    .from(bundles)
+    .where(eq(bundles.isActive, true))
+    .limit(limit)
+    .offset(offset);
+}
+
+export async function getBundleById(bundleId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db.select().from(bundles).where(eq(bundles.id, bundleId)).limit(1);
+}
+
+export async function getBundleItems(bundleId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db.select().from(bundleItems).where(eq(bundleItems.bundleId, bundleId));
+}
+
+// ============================================================================
+// SOURCED PRODUCTS QUERIES
+// ============================================================================
+
+export async function getSourcedProductsByProductId(productId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db
+    .select()
+    .from(sourcedProducts)
+    .where(
+      and(
+        eq(sourcedProducts.productId, productId),
+        eq(sourcedProducts.status, "active")
+      )
+    )
+    .limit(1);
+}
+
+export async function getApprovedSourcedProducts(limit = 50, offset = 0) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db
+    .select()
+    .from(sourcedProducts)
+    .where(
+      and(
+        eq(sourcedProducts.status, "active"),
+        eq(sourcedProducts.reviewStatus, "approved")
+      )
+    )
+    .limit(limit)
+    .offset(offset);
+}
+
+// TODO: add more feature queries as your schema grows.

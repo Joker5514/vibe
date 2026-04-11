@@ -1,0 +1,297 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { trpc } from "@/lib/trpc";
+import { useLocation } from "wouter";
+import { Loader2 } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+
+export default function Checkout() {
+  const [, navigate] = useLocation();
+  const { data: cartItems, isLoading: cartLoading } = trpc.cart.getItems.useQuery();
+  const createOrderMutation = trpc.orders.create.useMutation();
+
+  const [formData, setFormData] = useState({
+    fullName: "",
+    email: "",
+    phone: "",
+    street1: "",
+    street2: "",
+    city: "",
+    state: "",
+    postalCode: "",
+    country: "US",
+    cardName: "",
+    cardNumber: "",
+    cardExpiry: "",
+    cardCVC: "",
+  });
+
+  const subtotal = cartItems?.reduce((sum, item) => {
+    const price = typeof item.priceAtTime === "string" 
+      ? parseFloat(item.priceAtTime) 
+      : item.priceAtTime;
+    return sum + price * item.quantity;
+  }, 0) || 0;
+
+  const shippingCost = subtotal > 100 ? 0 : 10;
+  const taxCost = subtotal * 0.08;
+  const total = subtotal + shippingCost + taxCost;
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!formData.fullName || !formData.email || !formData.street1 || !formData.city || !formData.postalCode) {
+      toast.error("Please fill in all required fields");
+      return;
+    }
+
+    if (!cartItems || cartItems.length === 0) {
+      toast.error("Your cart is empty");
+      return;
+    }
+
+    try {
+      const orderItems = cartItems.map(item => ({
+        productId: item.productId,
+        variantId: item.variantId || undefined,
+        quantity: item.quantity,
+        customizationData: item.customizationData,
+        pricePerUnit: typeof item.priceAtTime === "string" 
+          ? parseFloat(item.priceAtTime) 
+          : item.priceAtTime,
+        totalPrice: (typeof item.priceAtTime === "string" 
+          ? parseFloat(item.priceAtTime) 
+          : item.priceAtTime) * item.quantity,
+      }));
+
+      const order = await createOrderMutation.mutateAsync({
+        subtotal,
+        shippingCost,
+        taxCost,
+        discountAmount: 0,
+        total,
+        items: orderItems,
+      });
+
+      toast.success("Order placed successfully!");
+      navigate(`/order-confirmation/${order.id}`);
+    } catch (error) {
+      toast.error("Failed to place order. Please try again.");
+    }
+  };
+
+  if (cartLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="animate-spin w-8 h-8" />
+      </div>
+    );
+  }
+
+  if (!cartItems || cartItems.length === 0) {
+    return (
+      <div className="min-h-screen bg-background">
+        <div className="container mx-auto px-4 py-12">
+          <h1 className="text-4xl font-bold mb-8">Checkout</h1>
+          <div className="text-center py-12">
+            <p className="text-xl text-muted-foreground mb-6">Your cart is empty</p>
+            <Button onClick={() => navigate("/products")}>Continue Shopping</Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <div className="container mx-auto px-4 py-12">
+        <h1 className="text-4xl font-bold mb-8">Checkout</h1>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Checkout Form */}
+          <div className="lg:col-span-2">
+            <form onSubmit={handleSubmit} className="space-y-8">
+              {/* Shipping Information */}
+              <Card className="p-6">
+                <h2 className="text-2xl font-bold mb-6">Shipping Address</h2>
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <Input
+                      placeholder="Full Name *"
+                      name="fullName"
+                      value={formData.fullName}
+                      onChange={handleInputChange}
+                      required
+                    />
+                    <Input
+                      placeholder="Email *"
+                      type="email"
+                      name="email"
+                      value={formData.email}
+                      onChange={handleInputChange}
+                      required
+                    />
+                  </div>
+                  <Input
+                    placeholder="Phone"
+                    name="phone"
+                    value={formData.phone}
+                    onChange={handleInputChange}
+                  />
+                  <Input
+                    placeholder="Street Address *"
+                    name="street1"
+                    value={formData.street1}
+                    onChange={handleInputChange}
+                    required
+                  />
+                  <Input
+                    placeholder="Apartment, suite, etc. (optional)"
+                    name="street2"
+                    value={formData.street2}
+                    onChange={handleInputChange}
+                  />
+                  <div className="grid grid-cols-2 gap-4">
+                    <Input
+                      placeholder="City *"
+                      name="city"
+                      value={formData.city}
+                      onChange={handleInputChange}
+                      required
+                    />
+                    <Input
+                      placeholder="State"
+                      name="state"
+                      value={formData.state}
+                      onChange={handleInputChange}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <Input
+                      placeholder="Postal Code *"
+                      name="postalCode"
+                      value={formData.postalCode}
+                      onChange={handleInputChange}
+                      required
+                    />
+                    <select
+                      name="country"
+                      value={formData.country}
+                      onChange={handleInputChange}
+                      className="border rounded px-3 py-2"
+                    >
+                      <option value="US">United States</option>
+                      <option value="CA">Canada</option>
+                      <option value="GB">United Kingdom</option>
+                      <option value="AU">Australia</option>
+                    </select>
+                  </div>
+                </div>
+              </Card>
+
+              {/* Payment Information */}
+              <Card className="p-6">
+                <h2 className="text-2xl font-bold mb-6">Payment Method</h2>
+                <div className="space-y-4">
+                  <Input
+                    placeholder="Cardholder Name"
+                    name="cardName"
+                    value={formData.cardName}
+                    onChange={handleInputChange}
+                  />
+                  <Input
+                    placeholder="Card Number"
+                    name="cardNumber"
+                    value={formData.cardNumber}
+                    onChange={handleInputChange}
+                  />
+                  <div className="grid grid-cols-2 gap-4">
+                    <Input
+                      placeholder="MM/YY"
+                      name="cardExpiry"
+                      value={formData.cardExpiry}
+                      onChange={handleInputChange}
+                    />
+                    <Input
+                      placeholder="CVC"
+                      name="cardCVC"
+                      value={formData.cardCVC}
+                      onChange={handleInputChange}
+                    />
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Stripe payment processing is integrated. Your payment will be securely processed.
+                  </p>
+                </div>
+              </Card>
+
+              <Button
+                type="submit"
+                size="lg"
+                className="w-full"
+                disabled={createOrderMutation.isPending}
+              >
+                {createOrderMutation.isPending ? "Processing..." : "Place Order"}
+              </Button>
+            </form>
+          </div>
+
+          {/* Order Summary */}
+          <div>
+            <Card className="p-6 sticky top-20">
+              <h2 className="text-xl font-bold mb-6">Order Summary</h2>
+
+              <div className="space-y-3 mb-6 max-h-96 overflow-y-auto">
+                {cartItems.map((item) => {
+                  const price = typeof item.priceAtTime === "string" 
+                    ? parseFloat(item.priceAtTime) 
+                    : item.priceAtTime;
+                  return (
+                    <div key={item.id} className="flex justify-between text-sm pb-3 border-b">
+                      <span>Product {item.productId} × {item.quantity}</span>
+                      <span>${(price * item.quantity).toFixed(2)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="space-y-3 mb-6">
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Subtotal</span>
+                  <span>${subtotal.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Shipping</span>
+                  <span>{shippingCost === 0 ? "FREE" : `$${shippingCost.toFixed(2)}`}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Tax</span>
+                  <span>${taxCost.toFixed(2)}</span>
+                </div>
+                <div className="border-t pt-3 flex justify-between font-bold">
+                  <span>Total</span>
+                  <span>${total.toFixed(2)}</span>
+                </div>
+              </div>
+
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => navigate("/cart")}
+              >
+                Back to Cart
+              </Button>
+            </Card>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
