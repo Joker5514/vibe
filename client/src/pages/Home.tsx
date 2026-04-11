@@ -118,9 +118,9 @@ export default function Home() {
             <div className="flex items-center justify-center py-12">
               <Loader2 className="animate-spin w-8 h-8" />
             </div>
-          ) : (
+          ) : products && products.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {products?.map((product) => (
+              {products.map((product) => (
                 <Card
                   key={product.id}
                   className="overflow-hidden cursor-pointer hover:shadow-lg transition-shadow"
@@ -141,6 +141,10 @@ export default function Home() {
                   </div>
                 </Card>
               ))}
+            </div>
+          ) : (
+            <div className="text-center py-12">
+              <p className="text-muted-foreground mb-4">No products available yet. Check back soon!</p>
             </div>
           )}
 

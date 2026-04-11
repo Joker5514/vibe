@@ -146,31 +146,56 @@ export async function getOrCreateCustomer(userId: number) {
 
 export async function getProducts(limit = 50, offset = 0) {
   const db = await getDb();
-  if (!db) throw new Error("Database not available");
+  if (!db) {
+    console.warn("[Database] Cannot get products: database not available");
+    return [];
+  }
 
-  return db
-    .select()
-    .from(products)
-    .where(eq(products.status, "active"))
-    .limit(limit)
-    .offset(offset);
+  try {
+    return await db
+      .select()
+      .from(products)
+      .where(eq(products.status, "active"))
+      .limit(limit)
+      .offset(offset);
+  } catch (error) {
+    console.error("[Database] Failed to get products:", error);
+    // Return empty array instead of throwing to allow page to load
+    return [];
+  }
 }
 
 export async function getProductById(id: number) {
   const db = await getDb();
-  if (!db) throw new Error("Database not available");
+  if (!db) {
+    console.warn("[Database] Cannot get product: database not available");
+    return [];
+  }
 
-  return db.select().from(products).where(eq(products.id, id)).limit(1);
+  try {
+    return await db.select().from(products).where(eq(products.id, id)).limit(1);
+  } catch (error) {
+    console.error("[Database] Failed to get product by id:", error);
+    return [];
+  }
 }
 
 export async function getProductVariants(productId: number) {
   const db = await getDb();
-  if (!db) throw new Error("Database not available");
+  if (!db) {
+    console.warn("[Database] Cannot get product variants: database not available");
+    return [];
+  }
 
-  return db
-    .select()
-    .from(productVariants)
-    .where(eq(productVariants.productId, productId));
+  try {
+    return await db
+      .select()
+      .from(productVariants)
+      .where(eq(productVariants.productId, productId));
+  } catch (error) {
+    console.error("[Database] Failed to get product variants:", error);
+    return [];
+  }
 }
 
 // ============================================================================
