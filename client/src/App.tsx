@@ -16,6 +16,7 @@ import AdminCustomers from "./pages/admin/Customers";
 import AdminFulfillment from "./pages/admin/Fulfillment";
 import AdminAnalytics from "./pages/admin/Analytics";
 import AdminAuditLogs from "./pages/admin/AuditLogs";
+import AdminMarketplace from "./pages/admin/Marketplace";
 import Products from "./pages/Products";
 import Cart from "./pages/Cart";
 
@@ -35,6 +36,7 @@ function Router() {
       <Route path={"/admin/fulfillment"} component={AdminFulfillment} />
       <Route path={"/admin/analytics"} component={AdminAnalytics} />
       <Route path={"/admin/audit-logs"} component={AdminAuditLogs} />
+      <Route path={"/admin/marketplace"} component={AdminMarketplace} />
       <Route path={"/products"} component={Products} />
       <Route path={"/cart"} component={Cart} />
       <Route path={"/404"} component={NotFound} />

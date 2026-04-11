@@ -82,14 +82,15 @@
 - [x] Add product filtering and search
 - [x] Implement wishlist/favorites
 - [x] Create product reviews section
-- [ ] Test storefront flow
-- [ ] Write vitest tests for storefrontPhase 10: Sourced Products Marketplace
-- [ ] Create marketplace router (server/routers/marketplace.ts)
-- [ ] Implement product import logic (Amazon/Walmart)
-- [ ] Add margin calculation
-- [ ] Create fulfillment workflow
-- [ ] Build marketplace admin UI
-- [ ] Test product import and margin calculations
+- [ ] Test sto## Phase 10: Sourced Products Marketplace
+- [x] Create marketplace router (server/routers/marketplace.ts)
+- [x] Implement product import logic (Amazon/Walmart)
+- [x] Add margin calculation
+- [x] Create fulfillment workflow
+- [x] Build marketplace admin page
+- [x] Implement inventory tracking
+- [x] Add supplier management
+- [ ] Test marketplace features
 - [ ] Write vitest tests for marketplace
 
 ## Phase 11: Testing & Optimization

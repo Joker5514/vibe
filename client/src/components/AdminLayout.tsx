@@ -49,6 +49,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     { label: "Fulfillment", href: "/admin/fulfillment", icon: "🚚" },
     { label: "Analytics", href: "/admin/analytics", icon: "📈" },
     { label: "Audit Logs", href: "/admin/audit-logs", icon: "📋" },
+    { label: "Marketplace", href: "/admin/marketplace", icon: "🛒" },
   ];
 
   return (
