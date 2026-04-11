@@ -4,52 +4,92 @@ import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
+import { lazy, Suspense } from "react";
+
+// Eagerly loaded (critical path)
 import Home from "./pages/Home";
-import AIAssistant from "./pages/AIAssistant";
-import ProductCustomizer from "./pages/ProductCustomizer";
-import DesignGenerator from "./pages/DesignGenerator";
-import LoyaltyDashboard from "./pages/LoyaltyDashboard";
-import AdminLayout from "./components/AdminLayout";
-import AdminDashboard from "./pages/admin/Dashboard";
-import AdminOrders from "./pages/admin/Orders";
-import AdminCustomers from "./pages/admin/Customers";
-import AdminFulfillment from "./pages/admin/Fulfillment";
-import AdminAnalytics from "./pages/admin/Analytics";
-import AdminAuditLogs from "./pages/admin/AuditLogs";
-import AdminMarketplace from "./pages/admin/Marketplace";
 import Products from "./pages/Products";
 import Cart from "./pages/Cart";
+import Checkout from "./pages/Checkout";
+
+// Lazy loaded (non-critical)
+const AIAssistant = lazy(() => import("./pages/AIAssistant"));
+const ProductCustomizer = lazy(() => import("./pages/ProductCustomizer"));
+const DesignGenerator = lazy(() => import("./pages/DesignGenerator"));
+const LoyaltyDashboard = lazy(() => import("./pages/LoyaltyDashboard"));
+const ProductDetail = lazy(() => import("./pages/ProductDetail"));
+const OrderConfirmation = lazy(() => import("./pages/OrderConfirmation"));
+const OrderDetail = lazy(() => import("./pages/OrderDetail"));
+const OrderHistory = lazy(() => import("./pages/OrderHistory"));
+const Profile = lazy(() => import("./pages/Profile"));
+const Wishlist = lazy(() => import("./pages/Wishlist"));
+const ReferralPage = lazy(() => import("./pages/ReferralPage"));
+const ReferralDashboard = lazy(() => import("./pages/ReferralDashboard"));
+const SpinnerWheelPage = lazy(() => import("./pages/SpinnerWheelPage"));
+const SupportCenter = lazy(() => import("./pages/SupportCenter"));
+const CustomerDashboard = lazy(() => import("./pages/CustomerDashboard"));
+
+// Admin pages (lazy — only loaded for admin users)
+const AdminDashboard = lazy(() => import("./pages/admin/Dashboard"));
+const AdminOrders = lazy(() => import("./pages/admin/Orders"));
+const AdminCustomers = lazy(() => import("./pages/admin/Customers"));
+const AdminFulfillment = lazy(() => import("./pages/admin/Fulfillment"));
+const AdminAnalytics = lazy(() => import("./pages/admin/Analytics"));
+const AdminAuditLogs = lazy(() => import("./pages/admin/AuditLogs"));
+const AdminMarketplace = lazy(() => import("./pages/admin/Marketplace"));
 
 function Router() {
-  // make sure to consider if you need authentication for certain routes
   return (
-    <Switch>
-      <Route path={"/"} component={Home} />
-      <Route path={"/ai-assistant"} component={AIAssistant} />
-      <Route path={"/design-generator"} component={DesignGenerator} />
-      <Route path={"/customize/:productId"} component={ProductCustomizer} />
-      <Route path={"/customize"} component={ProductCustomizer} />
-      <Route path={"/loyalty"} component={LoyaltyDashboard} />
-      <Route path={"/admin"} component={AdminDashboard} />
-      <Route path={"/admin/orders"} component={AdminOrders} />
-      <Route path={"/admin/customers"} component={AdminCustomers} />
-      <Route path={"/admin/fulfillment"} component={AdminFulfillment} />
-      <Route path={"/admin/analytics"} component={AdminAnalytics} />
-      <Route path={"/admin/audit-logs"} component={AdminAuditLogs} />
-      <Route path={"/admin/marketplace"} component={AdminMarketplace} />
-      <Route path={"/products"} component={Products} />
-      <Route path={"/cart"} component={Cart} />
-      <Route path={"/404"} component={NotFound} />
-      {/* Final fallback route */}
-      <Route component={NotFound} />
-    </Switch>
+    <Suspense fallback={<div className="flex items-center justify-center min-h-screen">Loading…</div>}>
+      <Switch>
+        {/* Core storefront */}
+        <Route path={"/"} component={Home} />
+        <Route path={"/products"} component={Products} />
+        <Route path={"/products/:productId"} component={ProductDetail} />
+        <Route path={"/cart"} component={Cart} />
+        <Route path={"/checkout"} component={Checkout} />
+        <Route path={"/order-confirmation"} component={OrderConfirmation} />
+        <Route path={"/orders"} component={OrderHistory} />
+        <Route path={"/orders/:orderId"} component={OrderDetail} />
+
+        {/* Account */}
+        <Route path={"/profile"} component={Profile} />
+        <Route path={"/dashboard"} component={CustomerDashboard} />
+        <Route path={"/wishlist"} component={Wishlist} />
+        <Route path={"/support"} component={SupportCenter} />
+
+        {/* Customization & AI */}
+        <Route path={"/customize/:productId"} component={ProductCustomizer} />
+        <Route path={"/customize"} component={ProductCustomizer} />
+        <Route path={"/design-generator"} component={DesignGenerator} />
+        <Route path={"/ai-assistant"} component={AIAssistant} />
+
+        {/* Loyalty & Rewards */}
+        <Route path={"/loyalty"} component={LoyaltyDashboard} />
+        <Route path={"/referral"} component={ReferralPage} />
+        <Route path={"/referral/dashboard"} component={ReferralDashboard} />
+        <Route path={"/spinner"} component={SpinnerWheelPage} />
+
+        {/* Admin */}
+        <Route path={"/admin"} component={AdminDashboard} />
+        <Route path={"/admin/orders"} component={AdminOrders} />
+        <Route path={"/admin/customers"} component={AdminCustomers} />
+        <Route path={"/admin/fulfillment"} component={AdminFulfillment} />
+        <Route path={"/admin/analytics"} component={AdminAnalytics} />
+        <Route path={"/admin/audit-logs"} component={AdminAuditLogs} />
+        <Route path={"/admin/marketplace"} component={AdminMarketplace} />
+
+        {/* Fallbacks */}
+        <Route path={"/404"} component={NotFound} />
+        <Route component={NotFound} />
+      </Switch>
+    </Suspense>
   );
 }
 
 // NOTE: About Theme
-// - First choose a default theme according to your design style (dark or light bg), than change color palette in index.css
-//   to keep consistent foreground/background color across components
-// - If you want to make theme switchable, pass `switchable` ThemeProvider and use `useTheme` hook
+// - Default theme is "light" to match Ruby Purple / Gold brand palette
+// - To enable dark mode toggle, uncomment `switchable` and use `useTheme` hook
 
 function App() {
   return (
